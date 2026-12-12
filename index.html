@@ -23,14 +23,24 @@ button{padding:8px 22px;font-size:16px;border:none;border-radius:8px;background:
 <div id="ad-slot" data-slot="REPLACE_WITH_YOUR_AD_UNIT_ID">此处为广告位（结算页展示）</div>
 <script>
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
-let snake,dir,food,score,best=localStorage.getItem('best')|0,timer=null;
+let snake,dir,food,score,best=localStorage.getItem('best')|0,timer=null,paused=false,over=true;
 document.getElementById('best').textContent=best;
-function reset(){snake=[{x:8,y:10},{x:7,y:10},{x:6,y:10}];dir={x:1,y:0};score=0;spawn();draw();}
+function reset(){snake=[{x:8,y:10},{x:7,y:10},{x:6,y:10}];dir={x:1,y:0};score=0;over=false;spawn();draw();}
 function spawn(){food={x:Math.random()*20|0,y:Math.random()*20|0};}
+function togglePause(){
+  if(over)return;
+  if(timer){clearInterval(timer);timer=null;paused=true;drawPause();}
+  else{timer=setInterval(step,150);paused=false;}
+}
+function drawPause(){
+  ctx.fillStyle='rgba(27,30,40,0.7)';ctx.fillRect(0,110,320,60);
+  ctx.fillStyle='#fff';ctx.font='bold 26px sans-serif';ctx.textAlign='center';
+  ctx.fillText('已暂停（空格继续）',160,148);
+}
 function step(){
   const h={x:snake[0].x+dir.x,y:snake[0].y+dir.y};
   if(h.x<0||h.y<0||h.x>15||h.y>15||snake.some(s=>s.x==h.x&&s.y==h.y)){
-    clearInterval(timer);timer=null;
+    clearInterval(timer);timer=null;over=true;
     if(score>best){best=score;localStorage.setItem('best',best);document.getElementById('best').textContent=best;}
     alert('游戏结束，得分 '+score+' —— 广告位在此处弹出');return;
   }
@@ -44,8 +54,10 @@ function draw(){
   ctx.fillStyle='#ffd166';ctx.fillRect(food.x*20+3,food.y*20+3,14,14);
   ctx.fillStyle='#7ee081';
   snake.forEach(s=>ctx.fillRect(s.x*20+1,s.y*20+1,18,18));
+  if(paused)drawPause();
 }
 document.addEventListener('keydown',e=>{
+  if(e.key===' '){e.preventDefault();togglePause();return;}
   const m={ArrowUp:{x:0,y:-1},ArrowDown:{x:0,y:1},ArrowLeft:{x:-1,y:0},ArrowRight:{x:1,y:0}}[e.key];
   if(m&&!(m.x==-dir.x&&m.y==-dir.y))dir=m;
 });
